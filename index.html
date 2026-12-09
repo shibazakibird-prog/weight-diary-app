@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>体重測定アプリ</title>
 <meta name="description" content="タニタ BC-771-WH の測定値と朝の日記を記録する、3年日記スタイルの体重測定アプリ">
-<meta name="theme-color" content="#1e3a5f">
+<meta name="theme-color" content="#2e6da8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,8 +15,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <style>
 :root{
-  --bg:#f4f6f9; --card:#ffffff; --ink:#1c2733; --muted:#66788c;
-  --accent:#1e3a5f; --accent2:#2f6fb2; --line:#d9e1ea;
+  --bg:#fdf6e7; --card:#fffdf7; --ink:#33302a; --muted:#8a7a5f;
+  --accent:#2e6da8; --accent2:#3d84bd; --line:#efdfbc;
   --good:#1a7f4b; --bad:#c0392b; --warn-bg:#fff7e0;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -28,6 +28,10 @@ header{position:sticky; top:0; z-index:20; background:var(--accent); color:#fff;
   padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;}
 header h1{margin:0; font-size:1.25rem; letter-spacing:.02em;}
 header p{margin:2px 0 0; font-size:.8rem; opacity:.85;}
+.head-row{display:flex; align-items:center; gap:12px;}
+.mascot-head{width:56px; height:56px; flex:0 0 auto; background:#fdf6e7; border-radius:50%; padding:3px;}
+.mascot-empty{width:88px; height:88px; display:block; margin:0 auto 4px;}
+.mascot-mini{width:64px; height:64px; display:block; margin:2px auto 0;}
 main{max-width:720px; margin:0 auto; padding:14px 14px 8px;}
 section.tab{display:none;}
 section.tab.active{display:block;}
@@ -46,7 +50,7 @@ textarea{min-height:120px; line-height:1.6; resize:vertical;}
   font-size:1.05rem; font-weight:700; padding:14px; background:var(--accent2); color:#fff;}
 .btn:active{opacity:.85;}
 .btn.primary{background:var(--accent);}
-.btn.sub{background:#e8eef5; color:var(--accent);}
+.btn.sub{background:#fdf0cd; color:var(--accent);}
 .btn.danger{background:#fbeae8; color:var(--bad);}
 .btn.small{min-height:48px; font-size:.95rem; padding:10px;}
 .btnrow{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;}
@@ -58,7 +62,7 @@ textarea{min-height:120px; line-height:1.6; resize:vertical;}
 .check-panel .corrected{white-space:pre-wrap; background:#fff; border:1px solid var(--line);
   border-radius:10px; padding:10px; font-size:1rem; line-height:1.6;}
 .check-panel ul{margin:8px 0; padding-left:20px; font-size:.9rem; line-height:1.6;}
-nav.bottom{position:fixed; left:0; right:0; bottom:0; z-index:30; background:#fff;
+nav.bottom{position:fixed; left:0; right:0; bottom:0; z-index:30; background:#fffdf7;
   border-top:1px solid var(--line); display:grid; grid-template-columns:repeat(5,1fr);
   padding-bottom:var(--safe-bottom);}
 nav.bottom button{border:none; background:none; font-size:.82rem; font-weight:700; color:var(--muted);
@@ -76,16 +80,21 @@ canvas.graph{width:100%; height:180px; display:block; background:#fff; border:1p
 .stat-row{display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px dashed var(--line); font-size:1rem;}
 .stat-row:last-child{border-bottom:none;}
 .year-card{border-left:6px solid var(--accent2);}
-.year-card.y1{border-left-color:#7aa7cf;}
-.year-card.y2{border-left-color:#c3d3e4;}
+.year-card.y1{border-left-color:#a8c6e2;}
+.year-card.y2{border-left-color:#dcebf6;}
 .empty{color:var(--muted); text-align:center; padding:18px 0;}
 .hidden{display:none;}
 </style>
 </head>
 <body>
 <header>
-  <h1>⚖️ 体重測定アプリ</h1>
-  <p>タニタ BC-771-WH 対応 ／ 3年日記スタイル</p>
+  <div class="head-row">
+    <img class="mascot-head" src="mascot.svg" alt="ミューズくん">
+    <div>
+      <h1>体重測定アプリ</h1>
+      <p>タニタ BC-771-WH 対応 ／ 3年日記スタイル</p>
+    </div>
+  </div>
 </header>
 
 <main>
@@ -146,7 +155,7 @@ canvas.graph{width:100%; height:180px; display:block; background:#fff; border:1p
 <!-- ================= 履歴 ================= -->
 <section id="tab-history" class="tab">
   <div id="history_list"></div>
-  <p class="empty" id="history_empty">まだ記録がありません。「記録」タブから最初の1日分を入れてください。</p>
+  <div class="empty" id="history_empty"><img class="mascot-empty" src="mascot.svg" alt="ミューズくん">まだ記録がありません。「記録」タブから最初の1日分を入れてください。</div>
 </section>
 
 <!-- ================= 推移 ================= -->
@@ -154,7 +163,7 @@ canvas.graph{width:100%; height:180px; display:block; background:#fff; border:1p
   <div class="card">
     <h2>📈 最新の記録と比べる</h2>
     <div id="trend_stats"></div>
-    <p class="empty" id="trend_empty">記録が入ると、ここに比較が出ます。</p>
+    <div class="empty" id="trend_empty"><img class="mascot-mini" src="mascot.svg" alt="ミューズくん">記録が入ると、ここに比較が出ます。</div>
   </div>
   <div class="card">
     <h3>体重（kg）</h3>
@@ -508,7 +517,7 @@ function drawGraph(canvas, points, targetY){
   ctx.clearRect(0, 0, W, H);
   ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
   if(points.length < 1){
-    ctx.fillStyle = "#66788c"; ctx.font = "28px sans-serif"; ctx.textAlign = "center";
+    ctx.fillStyle = "#8a7a5f"; ctx.font = "28px sans-serif"; ctx.textAlign = "center";
     ctx.fillText("まだデータがありません", W/2, H/2); return;
   }
   var ys = points.map(function(p){ return p.y; });
@@ -519,7 +528,7 @@ function drawGraph(canvas, points, targetY){
   var L = 70, R = 20, T = 24, B = 44;
   function X(i){ return points.length === 1 ? (L + (W - L - R)/2) : L + (W - L - R) * i / (points.length - 1); }
   function Y(v){ return T + (H - T - B) * (max - v) / (max - min); }
-  ctx.strokeStyle = "#d9e1ea"; ctx.fillStyle = "#66788c"; ctx.font = "22px sans-serif"; ctx.textAlign = "right";
+  ctx.strokeStyle = "#efdfbc"; ctx.fillStyle = "#8a7a5f"; ctx.font = "22px sans-serif"; ctx.textAlign = "right";
   for(var g = 0; g <= 4; g++){
     var v = min + (max - min) * g / 4, y = Y(v);
     ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(W - R, y); ctx.stroke();
@@ -531,12 +540,12 @@ function drawGraph(canvas, points, targetY){
     ctx.setLineDash([]);
     ctx.fillStyle = "#c0392b"; ctx.textAlign = "left"; ctx.fillText("目標 " + targetY, L + 6, Y(targetY) - 8);
   }
-  ctx.strokeStyle = "#2f6fb2"; ctx.lineWidth = 3; ctx.beginPath();
+  ctx.strokeStyle = "#3d84bd"; ctx.lineWidth = 3; ctx.beginPath();
   points.forEach(function(p, i){ if(i === 0) ctx.moveTo(X(i), Y(p.y)); else ctx.lineTo(X(i), Y(p.y)); });
   ctx.stroke(); ctx.lineWidth = 1;
-  ctx.fillStyle = "#1e3a5f";
+  ctx.fillStyle = "#2e6da8";
   points.forEach(function(p, i){ ctx.beginPath(); ctx.arc(X(i), Y(p.y), 6, 0, Math.PI * 2); ctx.fill(); });
-  ctx.fillStyle = "#66788c"; ctx.textAlign = "center"; ctx.font = "20px sans-serif";
+  ctx.fillStyle = "#8a7a5f"; ctx.textAlign = "center"; ctx.font = "20px sans-serif";
   var first = points[0], last = points[points.length - 1];
   ctx.fillText(first.x.slice(5).replace("-", "/"), X(0), H - 12);
   if(points.length > 1) ctx.fillText(last.x.slice(5).replace("-", "/"), X(points.length - 1), H - 12);
@@ -554,7 +563,7 @@ function renderDiary3(){
     var r = state.records[ds];
     var div = document.createElement("div"); div.className = "hist-card year-card y" + idx;
     if(!r){
-      div.innerHTML = "<div class='date'>" + fmtDate(ds) + "</div><p class='empty'>記録なし</p>";
+      div.innerHTML = "<div class='date'>" + fmtDate(ds) + "</div><img class='mascot-mini' src='mascot.svg' alt='ミューズくん'><p class='empty'>記録なし</p>";
     } else {
       var sub = FIELDS.slice(1).filter(function(k){ return r[k] !== null && r[k] !== undefined; })
         .map(function(k){ return FIELD_LABEL[k] + " " + r[k] + FIELD_UNIT[k]; }).join(" ／ ");
