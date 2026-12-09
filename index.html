@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>体重測定アプリ</title>
-<meta name="description" content="タニタ BC-771-WH の測定値と朝・夜の日記を記録する、3年日記スタイルの体重測定アプリ">
+<meta name="description" content="タニタ BC-771-WH の測定値と朝の日記を記録する、3年日記スタイルの体重測定アプリ">
 <meta name="theme-color" content="#1e3a5f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -98,7 +98,7 @@ canvas.graph{width:100%; height:180px; display:block; background:#fff; border:1p
     </label>
     <div class="grid2">
       <label class="field"><span>体重 <small>kg（必須）</small></span>
-        <input type="number" id="f_weight" inputmode="decimal" step="0.1" min="0" placeholder="例 70.0"></label>
+        <select id="f_weight"><option value="">未記録</option></select></label>
       <label class="field"><span>体脂肪率 <small>％</small></span>
         <input type="number" id="f_bodyFat" inputmode="decimal" step="0.1" min="0" placeholder="例 20.0"></label>
       <label class="field"><span>BMI</span>
@@ -114,6 +114,10 @@ canvas.graph{width:100%; height:180px; display:block; background:#fff; border:1p
       <label class="field"><span>体内年齢 <small>歳</small></span>
         <input type="number" id="f_bodyAge" inputmode="numeric" step="1" min="0" placeholder="例 45"></label>
     </div>
+    <label class="field"><span>飲んだ薬</span>
+      <input type="text" id="f_medicine" placeholder="例 薬の名前"></label>
+    <label class="field"><span>O-チェック</span>
+      <input type="text" id="f_oCheck" placeholder="メモ"></label>
     <button class="btn primary" id="btn_save_record">測定値を保存する</button>
     <div class="msg" id="msg_record"></div>
   </div>
@@ -133,25 +137,6 @@ canvas.graph{width:100%; height:180px; display:block; background:#fff; border:1p
       <div class="btnrow">
         <button class="btn sub small" data-keep="morning">原文のままにする</button>
         <button class="btn small" data-apply="morning">修正案を使う</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2>🌙 夜の日記（21時）</h2>
-    <p class="note">入力欄をタップして、キーボードのマイクボタンから音声入力できます。</p>
-    <textarea id="f_diaryEvening" placeholder="今日あったことや体調の変化などを、話すように入力してください"></textarea>
-    <div class="btnrow">
-      <button class="btn sub" data-check="evening">文法チェック</button>
-      <button class="btn" data-save-diary="evening">夜の日記を保存</button>
-    </div>
-    <div class="check-panel" id="panel_evening">
-      <strong>修正案</strong>
-      <div class="corrected" id="corrected_evening"></div>
-      <ul id="reasons_evening"></ul>
-      <div class="btnrow">
-        <button class="btn sub small" data-keep="evening">原文のままにする</button>
-        <button class="btn small" data-apply="evening">修正案を使う</button>
       </div>
     </div>
     <p class="note">文法チェックはこのアプリの中だけで動く簡易チェックです。言い回しの良し悪しや事実の確認はできません。修正案は必ずご自身で見てから使ってください。</p>
@@ -276,28 +261,57 @@ function toStr(d){
 function sortedDates(){ return Object.keys(state.records).sort(); }
 
 /* ---------- 記録タブ ---------- */
+function buildWeightOptions(){
+  var sel = $("f_weight");
+  for(var v = 620; v <= 670; v++){
+    var opt = document.createElement("option");
+    opt.value = (v / 10).toFixed(1);
+    opt.textContent = (v / 10).toFixed(1);
+    sel.appendChild(opt);
+  }
+}
+function ensureWeightOption(value){
+  if(value === null || value === undefined || value === "") return;
+  var sel = $("f_weight"), key = String(value);
+  var rounded = Number(value).toFixed(1);
+  if(!isNaN(Number(value)) && Number(rounded) === Number(value)) key = rounded;
+  for(var i = 0; i < sel.options.length; i++){ if(sel.options[i].value === key) return; }
+  var opt = document.createElement("option");
+  opt.value = key;
+  opt.textContent = key + "（記録値）";
+  sel.appendChild(opt);
+}
 function fillForm(ds){
   var r = state.records[ds] || {};
   $("f_date").value = ds;
-  FIELDS.forEach(function(k){ $("f_" + k).value = (r[k] === null || r[k] === undefined) ? "" : r[k]; });
+  ensureWeightOption(r.weight);
+  FIELDS.forEach(function(k){
+    var v = (r[k] === null || r[k] === undefined) ? "" : r[k];
+    if(k === "weight" && v !== "" && !isNaN(Number(v)) && Number(Number(v).toFixed(1)) === Number(v)) v = Number(v).toFixed(1);
+    $("f_" + k).value = v;
+  });
+  $("f_medicine").value = r.medicine || "";
+  $("f_oCheck").value = r.oCheck || "";
   $("f_diaryMorning").value = r.diaryMorning || "";
-  $("f_diaryEvening").value = r.diaryEvening || "";
-  hidePanel("morning"); hidePanel("evening");
+  hidePanel("morning");
 }
 function collectForm(){
   var r = { date: $("f_date").value || todayStr() };
   FIELDS.forEach(function(k){ r[k] = numOrNull($("f_" + k).value); });
+  r.medicine = $("f_medicine").value;
+  r.oCheck = $("f_oCheck").value;
   r.diaryMorning = $("f_diaryMorning").value;
-  r.diaryEvening = $("f_diaryEvening").value;
   r.updatedAt = new Date().toISOString();
   return r;
 }
 function saveRecord(message){
   var r = collectForm();
-  if(r.weight === null && !r.diaryMorning && !r.diaryEvening){
+  if(r.weight === null && !r.diaryMorning && !r.medicine && !r.oCheck){
     $("msg_record").textContent = "体重か日記を入れてから保存してください。";
     return false;
   }
+  var old = state.records[r.date];
+  if(old && old.diaryEvening) r.diaryEvening = old.diaryEvening;
   state.records[r.date] = r; saveState();
   $("msg_record").textContent = message || "保存しました。";
   return true;
@@ -307,10 +321,9 @@ $("btn_save_record").addEventListener("click", function(){ saveRecord("測定値
 
 document.querySelectorAll("[data-save-diary]").forEach(function(btn){
   btn.addEventListener("click", function(){
-    var slot = btn.getAttribute("data-save-diary");
-    if(saveRecord(slot === "morning" ? "朝の日記を保存しました。" : "夜の日記を保存しました。")){
+    if(saveRecord("朝の日記を保存しました。")){
       $("msg_record").textContent = "";
-      alert(slot === "morning" ? "朝の日記を保存しました。" : "夜の日記を保存しました。");
+      alert("朝の日記を保存しました。");
     }
   });
 });
@@ -370,8 +383,8 @@ function grammarCheck(text){
   }
   return { corrected: out, reasons: reasons };
 }
-var pendingCorrection = { morning:null, evening:null };
-function diaryEl(slot){ return slot === "morning" ? $("f_diaryMorning") : $("f_diaryEvening"); }
+var pendingCorrection = { morning:null };
+function diaryEl(slot){ return $("f_diaryMorning"); }
 function hidePanel(slot){ $("panel_" + slot).classList.remove("open"); pendingCorrection[slot] = null; }
 document.querySelectorAll("[data-check]").forEach(function(btn){
   btn.addEventListener("click", function(){
@@ -413,11 +426,13 @@ function renderHistory(){
       .map(function(k){ return FIELD_LABEL[k] + " " + r[k] + FIELD_UNIT[k]; }).join(" ／ ");
     var diary = "";
     if(r.diaryMorning) diary += "<div class='diary'>🌅 " + esc(r.diaryMorning) + "</div>";
-    if(r.diaryEvening) diary += "<div class='diary'>🌙 " + esc(r.diaryEvening) + "</div>";
+    var extra = "";
+    if(r.medicine) extra += "<div class='diary'>💊 飲んだ薬：" + esc(r.medicine) + "</div>";
+    if(r.oCheck) extra += "<div class='diary'>📝 O-チェック：" + esc(r.oCheck) + "</div>";
     div.innerHTML =
       "<div class='date'>" + fmtDate(ds) + "</div>" +
       "<div class='main'>体重 " + (r.weight !== null && r.weight !== undefined ? r.weight + " kg" : "未記録") + "</div>" +
-      (sub ? "<div class='sub'>" + esc(sub) + "</div>" : "") + diary +
+      (sub ? "<div class='sub'>" + esc(sub) + "</div>" : "") + extra + diary +
       "<div class='btnrow'><button class='btn sub small' data-edit='" + ds + "'>編集する</button>" +
       "<button class='btn danger small' data-del='" + ds + "'>削除する</button></div>";
     list.appendChild(div);
@@ -526,10 +541,12 @@ function renderDiary3(){
         .map(function(k){ return FIELD_LABEL[k] + " " + r[k] + FIELD_UNIT[k]; }).join(" ／ ");
       var diary = "";
       if(r.diaryMorning) diary += "<div class='diary'>🌅 " + esc(r.diaryMorning) + "</div>";
-      if(r.diaryEvening) diary += "<div class='diary'>🌙 " + esc(r.diaryEvening) + "</div>";
+      var extra = "";
+      if(r.medicine) extra += "<div class='diary'>💊 飲んだ薬：" + esc(r.medicine) + "</div>";
+      if(r.oCheck) extra += "<div class='diary'>📝 O-チェック：" + esc(r.oCheck) + "</div>";
       div.innerHTML = "<div class='date'>" + fmtDate(ds) + (off === 0 ? "（今年）" : off === -1 ? "（去年）" : "（一昨年）") + "</div>" +
         "<div class='main'>体重 " + (r.weight !== null && r.weight !== undefined ? r.weight + " kg" : "未記録") + "</div>" +
-        (sub ? "<div class='sub'>" + esc(sub) + "</div>" : "") + (diary || "<div class='sub'>日記なし</div>");
+        (sub ? "<div class='sub'>" + esc(sub) + "</div>" : "") + extra + (diary || "<div class='sub'>日記なし</div>");
     }
     list.appendChild(div);
   });
@@ -598,6 +615,7 @@ document.querySelectorAll("nav.bottom button").forEach(function(b){
 });
 
 /* ---------- 初期化 ---------- */
+buildWeightOptions();
 $("f_date").value = todayStr();
 $("d3_date").value = todayStr();
 fillForm(todayStr());
