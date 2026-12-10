@@ -38,9 +38,22 @@ section.tab.active{display:block;}
 .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px;}
 .card h2{margin:0 0 10px; font-size:1.1rem;}
 .card h3{margin:14px 0 8px; font-size:1rem;}
-label.field{display:block; margin-bottom:12px;}
-label.field span{display:block; font-size:.92rem; font-weight:600; margin-bottom:6px;}
-label.field span small{color:var(--muted); font-weight:400;}
+.field{display:block; margin-bottom:12px;}
+.field>span{display:block; font-size:.92rem; font-weight:600; margin-bottom:6px;}
+.field>span small{color:var(--muted); font-weight:400;}
+.step-row{display:flex; gap:8px; margin-top:8px;}
+.step-btn{flex:1; min-height:48px; border:1.5px solid var(--line); background:#fdf0cd; color:var(--accent);
+  border-radius:12px; font-size:1rem; font-weight:700; cursor:pointer; padding:8px;}
+.step-btn:active{opacity:.8;}
+.mark-group{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
+.mark-group button{border:1.5px solid var(--line); background:#fff; color:var(--muted); border-radius:999px;
+  padding:8px 12px; font-size:.88rem; font-weight:700; cursor:pointer; min-height:40px;}
+.mark-group button.on{background:var(--accent); border-color:var(--accent); color:#fff;}
+.mood-group{display:flex; flex-wrap:wrap; gap:8px;}
+.mood-group button{border:1.5px solid var(--line); background:#fff; color:var(--ink); border-radius:14px;
+  padding:10px 12px; font-size:.95rem; font-weight:700; cursor:pointer; min-height:52px;}
+.mood-group button .mood-ico{font-size:1.35rem; margin-right:4px;}
+.mood-group button.on{background:var(--accent); border-color:var(--accent); color:#fff;}
 input[type="number"], input[type="date"], input[type="text"], textarea, select{
   width:100%; font-size:1.1rem; padding:14px; border:1.5px solid var(--line); border-radius:12px;
   background:#fff; color:var(--ink); appearance:none; -webkit-appearance:none;}
@@ -106,27 +119,86 @@ canvas.graph{width:100%; height:180px; display:block; background:#fff; border:1p
       <input type="date" id="f_date">
     </label>
     <div class="grid2">
-      <label class="field"><span>体重 <small>kg（必須）</small></span>
-        <select id="f_weight"><option value="">未記録</option></select></label>
-      <label class="field"><span>体脂肪率 <small>％</small></span>
-        <select id="f_bodyFat"><option value="">未記録</option></select></label>
+      <div class="field"><span>体重 <small>kg（必須）</small></span>
+        <select id="f_weight"><option value="">未記録</option></select>
+        <div class="step-row">
+          <button type="button" class="step-btn" id="btn_weight_minus">−0.1</button>
+          <button type="button" class="step-btn" id="btn_weight_plus">＋0.1</button>
+        </div>
+      </div>
+      <div class="field"><span>体脂肪率 <small>％</small></span>
+        <select id="f_bodyFat"><option value="">未記録</option></select>
+        <div class="mark-group" id="mg_fatMark">
+          <button type="button" data-val="やせ">やせ</button>
+          <button type="button" data-val="－標準">－標準</button>
+          <button type="button" data-val="＋標準">＋標準</button>
+          <button type="button" data-val="軽肥満">軽肥満</button>
+          <button type="button" data-val="肥満">肥満</button>
+        </div>
+      </div>
       <label class="field"><span>BMI</span>
         <select id="f_bmi"><option value="">未記録</option></select></label>
-      <label class="field"><span>筋肉量 <small>kg</small></span>
-        <input type="number" id="f_muscle" inputmode="decimal" step="0.1" min="0" placeholder="例 52.0"></label>
-      <label class="field"><span>内臓脂肪レベル</span>
-        <select id="f_visceral"><option value="">未記録</option></select></label>
-      <label class="field"><span>脚点 <small>点</small></span>
-        <select id="f_legScore"><option value="">未記録</option></select></label>
-      <label class="field"><span>基礎代謝量 <small>kcal</small></span>
-        <select id="f_basal"><option value="">未記録</option></select></label>
+      <div class="field"><span>筋肉量 <small>kg</small></span>
+        <select id="f_muscle"><option value="">未記録</option></select>
+        <div class="mark-group" id="mg_muscleMark">
+          <button type="button" data-val="少ない">少ない</button>
+          <button type="button" data-val="標準">標準</button>
+          <button type="button" data-val="多い">多い</button>
+        </div>
+      </div>
+      <div class="field"><span>内臓脂肪レベル</span>
+        <select id="f_visceral"><option value="">未記録</option></select>
+        <div class="mark-group" id="mg_visceralMark">
+          <button type="button" data-val="標準">標準</button>
+          <button type="button" data-val="やや過剰">やや過剰</button>
+          <button type="button" data-val="過剰">過剰</button>
+        </div>
+      </div>
+      <div class="field"><span>脚点 <small>点</small></span>
+        <select id="f_legScore"><option value="">未記録</option></select>
+        <div class="mark-group" id="mg_legMark">
+          <button type="button" data-val="低い">低い</button>
+          <button type="button" data-val="やや低い">やや低い</button>
+          <button type="button" data-val="良い">良い</button>
+        </div>
+      </div>
+      <div class="field"><span>基礎代謝量 <small>kcal</small></span>
+        <select id="f_basal"><option value="">未記録</option></select>
+        <div class="mark-group" id="mg_bmrMark">
+          <button type="button" data-val="少ない">少ない</button>
+          <button type="button" data-val="標準">標準</button>
+          <button type="button" data-val="多い">多い</button>
+        </div>
+      </div>
       <label class="field"><span>体内年齢 <small>歳</small></span>
         <select id="f_bodyAge"><option value="">未記録</option></select></label>
     </div>
-    <label class="field"><span>飲んだ薬</span>
-      <input type="text" id="f_medicine" placeholder="例 薬の名前"></label>
+    <div class="field"><span>飲んだ薬</span>
+      <select id="f_medicine"><option value="">未記録</option></select>
+      <input type="text" id="f_medicineOther" class="hidden" style="margin-top:8px" placeholder="薬の名前を入力">
+    </div>
     <label class="field"><span>O-チェック</span>
       <input type="text" id="f_oCheck" placeholder="メモ"></label>
+    <div class="grid2">
+      <label class="field"><span>朝のおしっこの色</span>
+        <select id="f_urineColor"><option value="">未記録</option></select></label>
+      <label class="field"><span>天気</span>
+        <select id="f_weather"><option value="">未記録</option></select></label>
+      <label class="field"><span>起きた時間</span>
+        <select id="f_wakeTime"><option value="">未記録</option></select></label>
+      <label class="field"><span>寝た時間</span>
+        <select id="f_sleepTime"><option value="">未記録</option></select></label>
+    </div>
+    <div class="field"><span>今日の気持ち</span>
+      <div class="mood-group" id="mg_mood">
+        <button type="button" data-val="high"><span class="mood-ico">🤩</span>ハイテンション</button>
+        <button type="button" data-val="smile"><span class="mood-ico">😄</span>笑顔</button>
+        <button type="button" data-val="calm"><span class="mood-ico">😊</span>穏やか</button>
+        <button type="button" data-val="normal"><span class="mood-ico">🙂</span>普通</button>
+        <button type="button" data-val="down"><span class="mood-ico">😞</span>憂うつ</button>
+        <button type="button" data-val="hard"><span class="mood-ico">😫</span>つらい</button>
+      </div>
+    </div>
     <button class="btn primary" id="btn_save_record">測定値を保存する</button>
     <div class="msg" id="msg_record"></div>
   </div>
@@ -286,14 +358,25 @@ function sortedDates(){ return Object.keys(state.records).sort(); }
 /* ---------- 記録タブ ---------- */
 /* プルダウン項目の定義：min/max/step は scale で割った実数値（整数演算で誤差を避ける） */
 var SELECT_SPECS = {
-  weight:   { min: 620,  max: 670,  step: 1, scale: 10, decimals: 1 },
-  bodyFat:  { min: 100,  max: 200,  step: 1, scale: 10, decimals: 1 },
-  bmi:      { min: 185,  max: 250,  step: 1, scale: 10, decimals: 1 },
-  visceral: { min: 100,  max: 145,  step: 5, scale: 10, decimals: 1 },
-  legScore: { min: 90,   max: 150,  step: 1, scale: 1,  decimals: 0 },
-  basal:    { min: 1480, max: 1500, step: 1, scale: 1,  decimals: 0 },
-  bodyAge:  { min: 35,   max: 45,   step: 1, scale: 1,  decimals: 0 }
+  weight:   { min: 620,  max: 660,  step: 1, scale: 10, decimals: 1 },
+  bodyFat:  { min: 120,  max: 190,  step: 1, scale: 10, decimals: 1 },
+  bmi:      { min: 225,  max: 245,  step: 1, scale: 10, decimals: 1 },
+  muscle:   { min: 490,  max: 520,  step: 1, scale: 10, decimals: 1 },
+  visceral: { min: 90,   max: 110,  step: 5, scale: 10, decimals: 1 },
+  legScore: { min: 100,  max: 106,  step: 1, scale: 1,  decimals: 0 },
+  basal:    { min: 1410, max: 1500, step: 1, scale: 1,  decimals: 0 },
+  bodyAge:  { min: 37,   max: 41,   step: 1, scale: 1,  decimals: 0 }
 };
+/* 文字列プルダウン（薬・おしっこの色・天気）の選択肢 */
+var LIST_SPECS = {
+  medicine:   ["飲まなかった", "シロドシン2mg（朝）", "シロドシン2mg（夕）", "シロドシン2mg（朝・夕）", "その他"],
+  urineColor: ["透明", "うすい黄色", "黄色", "濃い黄色", "オレンジ色", "茶色", "赤・ピンク", "白くにごる"],
+  weather:    ["晴れ", "晴れ時々曇り", "曇り", "曇り時々雨", "雨", "大雨", "雪", "雷雨"]
+};
+var LIST_FIELDS = ["urineColor", "weather", "wakeTime", "sleepTime"];
+/* 判定マークの保存キーと、表示するグループの対応 */
+var MARK_GROUPS = { fatMark: "mg_fatMark", muscleMark: "mg_muscleMark", visceralMark: "mg_visceralMark", legMark: "mg_legMark", bmrMark: "mg_bmrMark" };
+var MOOD_LABEL = { high: "🤩 ハイテンション", smile: "😄 笑顔", calm: "😊 穏やか", normal: "🙂 普通", down: "😞 憂うつ", hard: "😫 つらい" };
 function selectKey(k, value){
   var spec = SELECT_SPECS[k];
   var n = Number(value);
@@ -323,6 +406,81 @@ function ensureSelectOption(k, value){
   opt.textContent = key + "（記録値）";
   sel.appendChild(opt);
 }
+function buildTimeOptions(sel, fromMin, toMin){
+  for(var t = fromMin; t <= toMin; t += 10){
+    var h = Math.floor(t / 60) % 24, m = t % 60;
+    var label = h + ":" + String(m).padStart(2, "0");
+    var opt = document.createElement("option");
+    opt.value = label;
+    opt.textContent = label;
+    sel.appendChild(opt);
+  }
+}
+function buildListOptions(){
+  Object.keys(LIST_SPECS).forEach(function(k){
+    var sel = $("f_" + k);
+    LIST_SPECS[k].forEach(function(label){
+      var opt = document.createElement("option");
+      opt.value = label;
+      opt.textContent = label;
+      sel.appendChild(opt);
+    });
+  });
+  buildTimeOptions($("f_wakeTime"), 5 * 60, 9 * 60);            /* 5:00〜9:00 */
+  buildTimeOptions($("f_sleepTime"), 22 * 60, 25 * 60 + 50);    /* 22:00〜23:50、0:00〜1:50 */
+}
+function ensureListOption(k, value){
+  if(!value) return;
+  var sel = $("f_" + k); if(!sel) return;
+  for(var i = 0; i < sel.options.length; i++){ if(sel.options[i].value === value) return; }
+  var opt = document.createElement("option");
+  opt.value = value;
+  opt.textContent = value + "（記録値）";
+  sel.appendChild(opt);
+}
+/* トグルボタングループ（判定マーク・気持ち）：1つだけ選択、再タップで解除 */
+function setupToggleGroup(id){
+  var g = $(id); if(!g) return;
+  g.querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click", function(){
+      var wasOn = b.classList.contains("on");
+      g.querySelectorAll("button").forEach(function(x){ x.classList.remove("on"); });
+      if(!wasOn) b.classList.add("on");
+    });
+  });
+}
+function getToggleValue(id){
+  var b = $(id).querySelector("button.on");
+  return b ? b.getAttribute("data-val") : "";
+}
+function setToggleValue(id, val){
+  $(id).querySelectorAll("button").forEach(function(b){
+    b.classList.toggle("on", !!val && b.getAttribute("data-val") === val);
+  });
+}
+/* 体重の −0.1 / ＋0.1 ボタン：プルダウンの選択だけを動かす（保存はしない） */
+function stepWeight(deltaSteps){
+  var spec = SELECT_SPECS.weight;
+  var sel = $("f_weight");
+  var cur = numOrNull(sel.value);
+  var curScaled = (cur === null) ? Math.round((spec.min + spec.max) / 2) : Math.round(cur * spec.scale);
+  var next = curScaled + deltaSteps * spec.step;
+  if(next < spec.min) next = spec.min;
+  if(next > spec.max) next = spec.max;
+  var val = (next / spec.scale).toFixed(spec.decimals);
+  ensureSelectOption("weight", val);
+  sel.value = val;
+}
+function updateMedicineOther(){
+  var isOther = $("f_medicine").value === "その他";
+  $("f_medicineOther").classList.toggle("hidden", !isOther);
+  if(!isOther) $("f_medicineOther").value = "";
+}
+function fillMedicine(v){
+  ensureListOption("medicine", v);
+  $("f_medicine").value = v || "";
+  updateMedicineOther();
+}
 function fillForm(ds){
   var r = state.records[ds] || {};
   $("f_date").value = ds;
@@ -332,23 +490,33 @@ function fillForm(ds){
     if(SELECT_SPECS[k] && v !== "" && !isNaN(Number(v))) v = selectKey(k, v);
     $("f_" + k).value = v;
   });
-  $("f_medicine").value = r.medicine || "";
+  fillMedicine(r.medicine || "");
   $("f_oCheck").value = r.oCheck || "";
+  LIST_FIELDS.forEach(function(k){
+    ensureListOption(k, r[k]);
+    $("f_" + k).value = r[k] || "";
+  });
+  Object.keys(MARK_GROUPS).forEach(function(k){ setToggleValue(MARK_GROUPS[k], r[k] || ""); });
+  setToggleValue("mg_mood", r.mood || "");
   $("f_diaryMorning").value = r.diaryMorning || "";
   hidePanel("morning");
 }
 function collectForm(){
   var r = { date: $("f_date").value || todayStr() };
   FIELDS.forEach(function(k){ r[k] = numOrNull($("f_" + k).value); });
-  r.medicine = $("f_medicine").value;
+  var med = $("f_medicine").value;
+  r.medicine = (med === "その他") ? $("f_medicineOther").value.trim() : med;
   r.oCheck = $("f_oCheck").value;
+  LIST_FIELDS.forEach(function(k){ r[k] = $("f_" + k).value; });
+  Object.keys(MARK_GROUPS).forEach(function(k){ r[k] = getToggleValue(MARK_GROUPS[k]); });
+  r.mood = getToggleValue("mg_mood");
   r.diaryMorning = $("f_diaryMorning").value;
   r.updatedAt = new Date().toISOString();
   return r;
 }
 function saveRecord(message){
   var r = collectForm();
-  if(r.weight === null && !r.diaryMorning && !r.medicine && !r.oCheck){
+  if(r.weight === null && !r.diaryMorning && !r.medicine && !r.oCheck && !r.mood && !r.weather && !r.urineColor && !r.wakeTime && !r.sleepTime){
     $("msg_record").textContent = "体重か日記を入れてから保存してください。";
     return false;
   }
@@ -360,6 +528,9 @@ function saveRecord(message){
 }
 $("f_date").addEventListener("change", function(){ fillForm(this.value || todayStr()); $("msg_record").textContent = ""; });
 $("btn_save_record").addEventListener("click", function(){ saveRecord("測定値を保存しました。"); });
+$("btn_weight_minus").addEventListener("click", function(){ stepWeight(-1); });
+$("btn_weight_plus").addEventListener("click", function(){ stepWeight(1); });
+$("f_medicine").addEventListener("change", updateMedicineOther);
 
 document.querySelectorAll("[data-save-diary]").forEach(function(btn){
   btn.addEventListener("click", function(){
@@ -457,6 +628,27 @@ document.querySelectorAll("[data-keep]").forEach(function(btn){
 });
 
 /* ---------- 履歴タブ ---------- */
+/* 薬・O-チェック・判定マーク・気持ち・生活メモの表示（履歴と3年日記で共通） */
+function extraHtml(r){
+  var extra = "";
+  if(r.medicine) extra += "<div class='diary'>💊 飲んだ薬：" + esc(r.medicine) + "</div>";
+  if(r.oCheck) extra += "<div class='diary'>📝 O-チェック：" + esc(r.oCheck) + "</div>";
+  var marks = [];
+  if(r.fatMark) marks.push("体脂肪率 " + r.fatMark);
+  if(r.muscleMark) marks.push("筋肉量 " + r.muscleMark);
+  if(r.visceralMark) marks.push("内臓脂肪 " + r.visceralMark);
+  if(r.legMark) marks.push("脚点 " + r.legMark);
+  if(r.bmrMark) marks.push("基礎代謝 " + r.bmrMark);
+  if(marks.length) extra += "<div class='diary'>🏷️ 判定：" + esc(marks.join(" ／ ")) + "</div>";
+  if(r.mood) extra += "<div class='diary'>今日の気持ち：" + esc(MOOD_LABEL[r.mood] || r.mood) + "</div>";
+  var life = [];
+  if(r.urineColor) life.push("朝のおしっこ " + r.urineColor);
+  if(r.weather) life.push("天気 " + r.weather);
+  if(r.wakeTime) life.push("起床 " + r.wakeTime);
+  if(r.sleepTime) life.push("就寝 " + r.sleepTime);
+  if(life.length) extra += "<div class='diary'>🛏️ " + esc(life.join(" ／ ")) + "</div>";
+  return extra;
+}
 function renderHistory(){
   var dates = sortedDates().reverse();
   var list = $("history_list"); list.innerHTML = "";
@@ -468,9 +660,7 @@ function renderHistory(){
       .map(function(k){ return FIELD_LABEL[k] + " " + r[k] + FIELD_UNIT[k]; }).join(" ／ ");
     var diary = "";
     if(r.diaryMorning) diary += "<div class='diary'>🌅 " + esc(r.diaryMorning) + "</div>";
-    var extra = "";
-    if(r.medicine) extra += "<div class='diary'>💊 飲んだ薬：" + esc(r.medicine) + "</div>";
-    if(r.oCheck) extra += "<div class='diary'>📝 O-チェック：" + esc(r.oCheck) + "</div>";
+    var extra = extraHtml(r);
     div.innerHTML =
       "<div class='date'>" + fmtDate(ds) + "</div>" +
       "<div class='main'>体重 " + (r.weight !== null && r.weight !== undefined ? r.weight + " kg" : "未記録") + "</div>" +
@@ -583,9 +773,7 @@ function renderDiary3(){
         .map(function(k){ return FIELD_LABEL[k] + " " + r[k] + FIELD_UNIT[k]; }).join(" ／ ");
       var diary = "";
       if(r.diaryMorning) diary += "<div class='diary'>🌅 " + esc(r.diaryMorning) + "</div>";
-      var extra = "";
-      if(r.medicine) extra += "<div class='diary'>💊 飲んだ薬：" + esc(r.medicine) + "</div>";
-      if(r.oCheck) extra += "<div class='diary'>📝 O-チェック：" + esc(r.oCheck) + "</div>";
+      var extra = extraHtml(r);
       div.innerHTML = "<div class='date'>" + fmtDate(ds) + (off === 0 ? "（今年）" : off === -1 ? "（去年）" : "（一昨年）") + "</div>" +
         "<div class='main'>体重 " + (r.weight !== null && r.weight !== undefined ? r.weight + " kg" : "未記録") + "</div>" +
         (sub ? "<div class='sub'>" + esc(sub) + "</div>" : "") + extra + (diary || "<div class='sub'>日記なし</div>");
@@ -658,6 +846,9 @@ document.querySelectorAll("nav.bottom button").forEach(function(b){
 
 /* ---------- 初期化 ---------- */
 buildSelectOptions();
+buildListOptions();
+Object.keys(MARK_GROUPS).forEach(function(k){ setupToggleGroup(MARK_GROUPS[k]); });
+setupToggleGroup("mg_mood");
 $("f_date").value = todayStr();
 $("d3_date").value = todayStr();
 fillForm(todayStr());
