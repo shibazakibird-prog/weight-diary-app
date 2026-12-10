@@ -426,8 +426,8 @@ function buildListOptions(){
       sel.appendChild(opt);
     });
   });
-  buildTimeOptions($("f_wakeTime"), 5 * 60, 9 * 60);            /* 5:00〜9:00 */
-  buildTimeOptions($("f_sleepTime"), 22 * 60, 25 * 60 + 50);    /* 22:00〜23:50、0:00〜1:50 */
+  buildTimeOptions($("f_wakeTime"), 5 * 60, 12 * 60);           /* 5:00〜12:00 */
+  buildTimeOptions($("f_sleepTime"), 22 * 60, 28 * 60);         /* 22:00〜23:50、0:00〜4:00 */
 }
 function ensureListOption(k, value){
   if(!value) return;
