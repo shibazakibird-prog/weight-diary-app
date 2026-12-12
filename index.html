@@ -373,6 +373,20 @@ function applySeedRecords(){
 }
 applySeedRecords();
 
+var SEED2_FLAG_KEY = "weight-diary-seed-20261213-v1";
+var SEED2_RECORDS = {"2025-12-12": {"weight": 65.0, "bodyFat": 17.6, "bmi": 23.9, "muscle": 50.8, "visceral": 10.5, "legScore": 102, "basal": 1461, "bodyAge": 39, "medicine": "", "oCheck": "", "weather": "晴れ", "diaryMorning": "6:30にアラームが鳴る。9:30に[?]を出る。池袋オフィスへ行こうか悩み家で作業をすることにする。永谷園のコントを進める。今日6企画と参考画像まで行く。午前中風呂に入る。CoFoのPCアーム設置した。できるか？", "updatedAt": "2026-12-13T00:00:00.000Z"}, "2026-12-12": {"weight": 63.4, "bodyFat": 15.8, "bmi": 23.3, "muscle": 50.6, "visceral": 9.5, "legScore": 106, "basal": 1452, "bodyAge": 37, "medicine": "", "oCheck": "", "weather": "", "diaryMorning": "", "updatedAt": "2026-12-13T00:00:00.000Z"}};
+function applySeed2Records(){
+  try{
+    if(localStorage.getItem(SEED2_FLAG_KEY)) return;
+    Object.keys(SEED2_RECORDS).forEach(function(ds){
+      if(!state.records[ds]) state.records[ds] = SEED2_RECORDS[ds];
+    });
+    saveState();
+    localStorage.setItem(SEED2_FLAG_KEY, "1");
+  }catch(e){}
+}
+applySeed2Records();
+
 function $(id){ return document.getElementById(id); }
 function numOrNull(v){ if(v === "" || v === null || v === undefined) return null; var n = Number(v); return isNaN(n) ? null : n; }
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
