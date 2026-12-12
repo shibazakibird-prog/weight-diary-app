@@ -97,6 +97,16 @@ canvas.graph{width:100%; height:180px; display:block; background:#fff; border:1p
 .year-card.y2{border-left-color:#dcebf6;}
 .empty{color:var(--muted); text-align:center; padding:18px 0;}
 .hidden{display:none;}
+.photo-box{margin-top:14px; border-top:1px dashed var(--line); padding-top:14px;}
+.photo-preview{margin-top:10px;}
+.photo-preview img{width:100%; max-height:340px; object-fit:contain; display:block; background:#fff;
+  border:1px solid var(--line); border-radius:12px; cursor:pointer;}
+.hist-thumb{width:88px; height:88px; object-fit:cover; display:block; margin-top:8px;
+  border:1px solid var(--line); border-radius:10px; cursor:pointer;}
+.photo-overlay{position:fixed; inset:0; z-index:60; background:rgba(20,16,8,.92);
+  display:none; align-items:center; justify-content:center; padding:16px;}
+.photo-overlay.open{display:flex;}
+.photo-overlay img{max-width:100%; max-height:100%; border-radius:10px;}
 </style>
 </head>
 <body>
@@ -221,6 +231,18 @@ canvas.graph{width:100%; height:180px; display:block; background:#fff; border:1p
       </div>
     </div>
     <p class="note">文法チェックはこのアプリの中だけで動く簡易チェックです。言い回しの良し悪しや事実の確認はできません。修正案は必ずご自身で見てから使ってください。</p>
+    <div class="photo-box">
+      <button type="button" class="btn sub" id="btn_photo">📷 日記帳を撮る</button>
+      <input type="file" id="file_photo" accept="image/*" class="hidden">
+      <p class="note">写真はこのiPhoneの中に保存されます。文字の読み取りはMuseアプリ版の「写真で取り込む」でできます</p>
+      <div class="photo-preview hidden" id="photo_preview">
+        <img id="photo_img" alt="日記帳の写真">
+        <div class="btnrow" style="grid-template-columns:1fr">
+          <button type="button" class="btn danger small" id="btn_photo_delete">写真を削除</button>
+        </div>
+      </div>
+      <div class="msg" id="msg_photo"></div>
+    </div>
   </div>
 </section>
 
@@ -274,6 +296,7 @@ canvas.graph{width:100%; height:180px; display:block; background:#fff; border:1p
     <h2>💾 データの出し入れ</h2>
     <p class="note">記録はこの端末の中（ブラウザの保存領域）にだけ入っています。機種変更の前に書き出しておいてください。</p>
     <button class="btn sub" id="btn_export">データを書き出す（JSON）</button>
+    <p class="note">日記帳の写真はこの端末の中だけに保存され、JSONの書き出しには含まれません。</p>
     <div style="height:10px"></div>
     <label class="field"><span>データを読み込む（JSON）</span>
       <input type="file" id="file_import" accept="application/json,.json"></label>
@@ -300,6 +323,8 @@ canvas.graph{width:100%; height:180px; display:block; background:#fff; border:1p
   <button data-tab="diary3"><span class="ico">📖</span>3年日記</button>
   <button data-tab="settings"><span class="ico">⚙️</span>設定</button>
 </nav>
+
+<div class="photo-overlay" id="photo_overlay"><img id="photo_overlay_img" alt="日記帳の写真（拡大）"></div>
 
 <script>
 "use strict";
@@ -500,6 +525,7 @@ function fillForm(ds){
   setToggleValue("mg_mood", r.mood || "");
   $("f_diaryMorning").value = r.diaryMorning || "";
   hidePanel("morning");
+  updatePhotoPreview();
 }
 function collectForm(){
   var r = { date: $("f_date").value || todayStr() };
@@ -627,6 +653,208 @@ document.querySelectorAll("[data-keep]").forEach(function(btn){
   btn.addEventListener("click", function(){ hidePanel(btn.getAttribute("data-keep")); });
 });
 
+
+/* ---------- 日記帳の写真（端末内 IndexedDB に日付ごとに1枚） ---------- */
+var PHOTO_DB_NAME = "weight-diary-photos";
+var PHOTO_STORE = "photos";
+var PHOTO_MAX_DIM = 1600;
+var PHOTO_JPEG_QUALITY = 0.72;
+var photoDbPromise = null;
+var photoPreviewDate = null;
+var photoPreviewUrl = null;
+var photoThumbUrls = [];
+
+function photoDb(){
+  if(!("indexedDB" in window)) return Promise.reject(new Error("indexedDB unavailable"));
+  if(photoDbPromise) return photoDbPromise;
+  photoDbPromise = new Promise(function(resolve, reject){
+    var req;
+    try{ req = indexedDB.open(PHOTO_DB_NAME, 1); }
+    catch(e){ photoDbPromise = null; reject(e); return; }
+    req.onupgradeneeded = function(){
+      var db = req.result;
+      if(!db.objectStoreNames.contains(PHOTO_STORE)) db.createObjectStore(PHOTO_STORE);
+    };
+    req.onsuccess = function(){ resolve(req.result); };
+    req.onerror = function(){ photoDbPromise = null; reject(req.error || new Error("photo db open failed")); };
+    req.onblocked = function(){ photoDbPromise = null; reject(new Error("photo db blocked")); };
+  });
+  return photoDbPromise;
+}
+function photoRequest(mode, makeRequest, waitComplete){
+  return photoDb().then(function(db){
+    return new Promise(function(resolve, reject){
+      var tx, req;
+      try{
+        tx = db.transaction(PHOTO_STORE, mode);
+        req = makeRequest(tx.objectStore(PHOTO_STORE));
+      }catch(e){ reject(e); return; }
+      var result;
+      req.onsuccess = function(){ result = req.result; if(!waitComplete) resolve(result); };
+      req.onerror = function(){ reject(req.error || new Error("photo request failed")); };
+      tx.oncomplete = function(){ if(waitComplete) resolve(result); };
+      tx.onerror = function(){ reject(tx.error || new Error("photo transaction failed")); };
+      tx.onabort = function(){ reject(tx.error || new Error("photo transaction aborted")); };
+    });
+  });
+}
+function photoGet(ds){ return photoRequest("readonly", function(store){ return store.get(ds); }, false); }
+function photoPut(ds, blob){ return photoRequest("readwrite", function(store){ return store.put(blob, ds); }, true); }
+function photoDelete(ds){ return photoRequest("readwrite", function(store){ return store.delete(ds); }, true); }
+function photoKeys(){
+  return photoRequest("readonly", function(store){
+    if(store.getAllKeys) return store.getAllKeys();
+    throw new Error("getAllKeys unavailable");
+  }, false);
+}
+
+/* 縮小後の寸法（最大辺 PHOTO_MAX_DIM、拡大はしない） */
+function photoTargetSize(w, h, maxDim){
+  maxDim = maxDim || PHOTO_MAX_DIM;
+  if(!w || !h) return { width: w || 0, height: h || 0 };
+  var scale = Math.min(1, maxDim / Math.max(w, h));
+  return {
+    width: Math.max(1, Math.round(w * scale)),
+    height: Math.max(1, Math.round(h * scale))
+  };
+}
+function loadPhotoImage(file){
+  return new Promise(function(resolve, reject){
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function(){
+      resolve({ source: img, width: img.naturalWidth, height: img.naturalHeight,
+        cleanup: function(){ URL.revokeObjectURL(url); } });
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("image load failed")); };
+    img.src = url;
+  });
+}
+function loadPhotoBitmap(file){
+  if(window.createImageBitmap){
+    return createImageBitmap(file, { imageOrientation: "from-image" })
+      .catch(function(){ return createImageBitmap(file); })
+      .then(function(bmp){
+        return { source: bmp, width: bmp.width, height: bmp.height,
+          cleanup: function(){ if(bmp.close) bmp.close(); } };
+      })
+      .catch(function(){ return loadPhotoImage(file); });
+  }
+  return loadPhotoImage(file);
+}
+function downscalePhoto(file){
+  return loadPhotoBitmap(file).then(function(loaded){
+    return new Promise(function(resolve, reject){
+      try{
+        var size = photoTargetSize(loaded.width, loaded.height, PHOTO_MAX_DIM);
+        var canvas = document.createElement("canvas");
+        canvas.width = size.width;
+        canvas.height = size.height;
+        var ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, size.width, size.height);
+        ctx.drawImage(loaded.source, 0, 0, size.width, size.height);
+        loaded.cleanup();
+        if(canvas.toBlob){
+          canvas.toBlob(function(blob){
+            if(blob) resolve(blob); else reject(new Error("photo encode failed"));
+          }, "image/jpeg", PHOTO_JPEG_QUALITY);
+        } else {
+          var dataUrl = canvas.toDataURL("image/jpeg", PHOTO_JPEG_QUALITY);
+          var bin = atob(dataUrl.split(",")[1]);
+          var bytes = new Uint8Array(bin.length);
+          for(var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          resolve(new Blob([bytes], { type: "image/jpeg" }));
+        }
+      }catch(e){
+        try{ loaded.cleanup(); }catch(ignore){}
+        reject(e);
+      }
+    });
+  });
+}
+function setPhotoMsg(text){ var el = $("msg_photo"); if(el) el.textContent = text || ""; }
+function updatePhotoPreview(){
+  var ds = ($("f_date") && $("f_date").value) || todayStr();
+  photoPreviewDate = ds;
+  var box = $("photo_preview"), img = $("photo_img");
+  if(!box || !img) return;
+  box.classList.add("hidden");
+  photoGet(ds).then(function(blob){
+    if(photoPreviewDate !== ds) return;
+    if(photoPreviewUrl){ URL.revokeObjectURL(photoPreviewUrl); photoPreviewUrl = null; }
+    if(blob){
+      photoPreviewUrl = URL.createObjectURL(blob);
+      img.src = photoPreviewUrl;
+      box.classList.remove("hidden");
+    } else {
+      img.removeAttribute("src");
+    }
+  }).catch(function(){
+    if(photoPreviewDate !== ds) return;
+    box.classList.add("hidden");
+    setPhotoMsg("写真の保存領域を使えませんでした。");
+  });
+}
+function openPhotoOverlay(url){
+  if(!url) return;
+  $("photo_overlay_img").src = url;
+  $("photo_overlay").classList.add("open");
+}
+function attachHistoryThumbs(list){
+  photoThumbUrls.forEach(function(u){ URL.revokeObjectURL(u); });
+  photoThumbUrls = [];
+  photoKeys().then(function(keys){
+    var has = {};
+    (keys || []).forEach(function(k){ has[k] = true; });
+    list.querySelectorAll("[data-photo-thumb]").forEach(function(img){
+      var ds = img.getAttribute("data-photo-thumb");
+      if(!has[ds]) return;
+      photoGet(ds).then(function(blob){
+        if(!blob || !img.isConnected) return;
+        var url = URL.createObjectURL(blob);
+        photoThumbUrls.push(url);
+        img.src = url;
+        img.classList.remove("hidden");
+        img.addEventListener("click", function(){ openPhotoOverlay(url); });
+      }).catch(function(){});
+    });
+  }).catch(function(){});
+}
+$("btn_photo").addEventListener("click", function(){ $("file_photo").click(); });
+$("file_photo").addEventListener("change", function(){
+  var file = this.files && this.files[0];
+  this.value = "";
+  if(!file) return;
+  var ds = $("f_date").value || todayStr();
+  setPhotoMsg("写真を保存しています…");
+  downscalePhoto(file).then(function(blob){
+    return photoPut(ds, blob);
+  }).then(function(){
+    setPhotoMsg("写真を保存しました（" + fmtDate(ds) + "）。");
+    updatePhotoPreview();
+  }).catch(function(){
+    setPhotoMsg("写真を保存できませんでした。もう一度お試しください。");
+  });
+});
+$("btn_photo_delete").addEventListener("click", function(){
+  var ds = $("f_date").value || todayStr();
+  if(!confirm(fmtDate(ds) + " の写真を削除しますか？")) return;
+  photoDelete(ds).then(function(){
+    setPhotoMsg("写真を削除しました。");
+    updatePhotoPreview();
+  }).catch(function(){
+    setPhotoMsg("写真を削除できませんでした。");
+  });
+});
+$("photo_img").addEventListener("click", function(){
+  if(photoPreviewUrl) openPhotoOverlay(photoPreviewUrl);
+});
+$("photo_overlay").addEventListener("click", function(){
+  this.classList.remove("open");
+  $("photo_overlay_img").removeAttribute("src");
+});
+
 /* ---------- 履歴タブ ---------- */
 /* 薬・O-チェック・判定マーク・気持ち・生活メモの表示（履歴と3年日記で共通） */
 function extraHtml(r){
@@ -665,6 +893,7 @@ function renderHistory(){
       "<div class='date'>" + fmtDate(ds) + "</div>" +
       "<div class='main'>体重 " + (r.weight !== null && r.weight !== undefined ? r.weight + " kg" : "未記録") + "</div>" +
       (sub ? "<div class='sub'>" + esc(sub) + "</div>" : "") + extra + diary +
+      "<img class='hist-thumb hidden' data-photo-thumb='" + ds + "' alt='日記帳の写真'>" +
       "<div class='btnrow'><button class='btn sub small' data-edit='" + ds + "'>編集する</button>" +
       "<button class='btn danger small' data-del='" + ds + "'>削除する</button></div>";
     list.appendChild(div);
@@ -680,6 +909,7 @@ function renderHistory(){
       }
     });
   });
+  attachHistoryThumbs(list);
 }
 
 /* ---------- 推移タブ ---------- */
@@ -823,6 +1053,9 @@ $("btn_delete_all").addEventListener("click", function(){
   if(!confirm("すべての記録と設定を削除します。元に戻せません。")) return;
   if(!confirm("本当に削除しますか？")) return;
   localStorage.removeItem(STORAGE_KEY);
+  photoKeys().then(function(keys){
+    return Promise.all((keys || []).map(function(k){ return photoDelete(k); }));
+  }).then(function(){ updatePhotoPreview(); renderHistory(); }).catch(function(){});
   state = loadState();
   fillForm(todayStr()); fillSettings(); renderHistory(); renderTrend(); renderDiary3();
   $("msg_data").textContent = "すべてのデータを削除しました。";
