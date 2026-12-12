@@ -1,5 +1,5 @@
 "use strict";
-var CACHE_NAME = "weight-diary-v11-cache";
+var CACHE_NAME = "weight-diary-v12-cache";
 var ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./icon.svg", "./mascot.svg"];
 
 self.addEventListener("install", function (event) {

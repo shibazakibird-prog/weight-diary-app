@@ -241,10 +241,11 @@ canvas.graph{width:100%; height:180px; display:block; background:#fff; border:1p
     <div class="photo-box">
       <button type="button" class="btn sub" id="btn_photo">📷 日記帳を撮る</button>
       <input type="file" id="file_photo" accept="image/*" class="hidden">
-      <p class="note">写真はこのiPhoneの中に保存されます。文字の読み取りはMuseアプリ版の「写真で取り込む」でできます</p>
+      <p class="note">写真はこのiPhoneの中に保存されます。「取り込む」でMuseに送ると、読み取ってデータに反映します</p>
       <div class="photo-preview hidden" id="photo_preview">
         <img id="photo_img" alt="日記帳の写真">
         <div class="btnrow" style="grid-template-columns:1fr">
+          <button type="button" class="btn" id="btn_photo_import">📤 この写真を取り込む（Museに送る）</button>
           <button type="button" class="btn danger small" id="btn_photo_delete">写真を削除</button>
         </div>
       </div>
@@ -842,6 +843,42 @@ $("file_photo").addEventListener("change", function(){
     updatePhotoPreview();
   }).catch(function(){
     setPhotoMsg("写真を保存できませんでした。もう一度お試しください。");
+  });
+});
+function downloadPhoto(blob, ds){
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = "diary-" + ds + ".jpg";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  setPhotoMsg("写真を保存しました。この写真をMuseのチャットに送ってください");
+}
+$("btn_photo_import").addEventListener("click", function(){
+  var ds = $("f_date").value || todayStr();
+  photoGet(ds).then(function(blob){
+    if(!blob){ setPhotoMsg("この日の写真がありません。"); return; }
+    var file = null;
+    try{ file = new File([blob], "diary-" + ds + ".jpg", {type:"image/jpeg"}); }catch(e){ file = null; }
+    var text = "体重測定アプリ：この日記帳の写真を取り込んでください（" + ds + "）";
+    var canShareFiles = false;
+    if(file && navigator.share){
+      try{ canShareFiles = !navigator.canShare || navigator.canShare({files:[file]}); }
+      catch(e){ canShareFiles = false; }
+    }
+    if(canShareFiles){
+      return navigator.share({files:[file], text:text}).then(function(){
+        setPhotoMsg("送信しました。読み取り結果はアプリ更新で反映されます");
+      }).catch(function(err){
+        if(err && err.name === "AbortError") return;
+        downloadPhoto(blob, ds);
+      });
+    }
+    downloadPhoto(blob, ds);
+  }).catch(function(){
+    setPhotoMsg("写真を取り込めませんでした。もう一度お試しください。");
   });
 });
 $("btn_photo_delete").addEventListener("click", function(){
