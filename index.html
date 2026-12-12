@@ -119,14 +119,16 @@ canvas.graph{width:100%; height:180px; display:block; background:#fff; border:1p
       <input type="date" id="f_date">
     </label>
     <div class="grid2">
-      <div class="field"><span>体重 <small>kg（必須）</small></span>
+      <div class="field"><span>1. 体重 <small>kg（必須）</small></span>
         <select id="f_weight"><option value="">未記録</option></select>
         <div class="step-row">
           <button type="button" class="step-btn" id="btn_weight_minus">−0.1</button>
           <button type="button" class="step-btn" id="btn_weight_plus">＋0.1</button>
         </div>
       </div>
-      <div class="field"><span>体脂肪率 <small>％</small></span>
+      <label class="field"><span>2. BMI</span>
+        <select id="f_bmi"><option value="">未記録</option></select></label>
+      <div class="field"><span>3. 体脂肪率 <small>％</small></span>
         <select id="f_bodyFat"><option value="">未記録</option></select>
         <div class="mark-group" id="mg_fatMark">
           <button type="button" data-val="やせ">やせ</button>
@@ -136,9 +138,7 @@ canvas.graph{width:100%; height:180px; display:block; background:#fff; border:1p
           <button type="button" data-val="肥満">肥満</button>
         </div>
       </div>
-      <label class="field"><span>BMI</span>
-        <select id="f_bmi"><option value="">未記録</option></select></label>
-      <div class="field"><span>筋肉量 <small>kg</small></span>
+      <div class="field"><span>4. 筋肉量 <small>kg</small></span>
         <select id="f_muscle"><option value="">未記録</option></select>
         <div class="mark-group" id="mg_muscleMark">
           <button type="button" data-val="少ない">少ない</button>
@@ -146,7 +146,7 @@ canvas.graph{width:100%; height:180px; display:block; background:#fff; border:1p
           <button type="button" data-val="多い">多い</button>
         </div>
       </div>
-      <div class="field"><span>内臓脂肪レベル</span>
+      <div class="field"><span>5. 内臓脂肪レベル</span>
         <select id="f_visceral"><option value="">未記録</option></select>
         <div class="mark-group" id="mg_visceralMark">
           <button type="button" data-val="標準">標準</button>
@@ -154,7 +154,7 @@ canvas.graph{width:100%; height:180px; display:block; background:#fff; border:1p
           <button type="button" data-val="過剰">過剰</button>
         </div>
       </div>
-      <div class="field"><span>脚点 <small>点</small></span>
+      <div class="field"><span>6. 脚点 <small>点</small></span>
         <select id="f_legScore"><option value="">未記録</option></select>
         <div class="mark-group" id="mg_legMark">
           <button type="button" data-val="低い">低い</button>
@@ -162,7 +162,7 @@ canvas.graph{width:100%; height:180px; display:block; background:#fff; border:1p
           <button type="button" data-val="良い">良い</button>
         </div>
       </div>
-      <div class="field"><span>基礎代謝量 <small>kcal</small></span>
+      <div class="field"><span>7. 基礎代謝量 <small>kcal</small></span>
         <select id="f_basal"><option value="">未記録</option></select>
         <div class="mark-group" id="mg_bmrMark">
           <button type="button" data-val="少ない">少ない</button>
@@ -170,7 +170,7 @@ canvas.graph{width:100%; height:180px; display:block; background:#fff; border:1p
           <button type="button" data-val="多い">多い</button>
         </div>
       </div>
-      <label class="field"><span>体内年齢 <small>歳</small></span>
+      <label class="field"><span>8. 体内年齢 <small>歳</small></span>
         <select id="f_bodyAge"><option value="">未記録</option></select></label>
     </div>
     <div class="field"><span>飲んだ薬</span>
@@ -288,7 +288,7 @@ canvas.graph{width:100%; height:180px; display:block; background:#fff; border:1p
   <div class="card">
     <h2>📱 ホーム画面への追加</h2>
     <p class="note">iPhoneのSafariでこのページを開き、共有ボタン →「ホーム画面に追加」を選ぶと、アプリのようなアイコンから起動できます。</p>
-    <p class="note">使用機種：タニタ 体組成計 BC-771-WH（体重／体脂肪率／BMI／筋肉量／内臓脂肪レベル／脚点／基礎代謝量／体内年齢）</p>
+    <p class="note">使用機種：タニタ 体組成計 BC-771-WH（表示順：1.体重／2.BMI／3.体脂肪率／4.筋肉量／5.内臓脂肪レベル／6.脚点／7.基礎代謝量／8.体内年齢）</p>
   </div>
 </section>
 </main>
@@ -304,8 +304,8 @@ canvas.graph{width:100%; height:180px; display:block; background:#fff; border:1p
 <script>
 "use strict";
 var STORAGE_KEY = "weight-diary-v1";
-var FIELDS = ["weight","bodyFat","bmi","muscle","visceral","legScore","basal","bodyAge"];
-var FIELD_LABEL = {weight:"体重", bodyFat:"体脂肪率", bmi:"BMI", muscle:"筋肉量",
+var FIELDS = ["weight","bmi","bodyFat","muscle","visceral","legScore","basal","bodyAge"];
+var FIELD_LABEL = {weight:"体重", bmi:"BMI", bodyFat:"体脂肪率", muscle:"筋肉量",
   visceral:"内臓脂肪レベル", legScore:"脚点", basal:"基礎代謝量", bodyAge:"体内年齢"};
 var FIELD_UNIT = {weight:"kg", bodyFat:"%", bmi:"", muscle:"kg",
   visceral:"", legScore:"点", basal:"kcal", bodyAge:"歳"};
